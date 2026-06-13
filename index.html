@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Background Remover - Remove.bg Tool</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, 'Segoe UI', 'Inter', 'Helvetica Neue', sans-serif;
+      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f5 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      max-width: 1000px;
+      width: 100%;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(0px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.05);
+      overflow: hidden;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .header {
+      background: #0a0f1c;
+      padding: 1.4rem 2rem;
+      color: white;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-weight: 700;
+      font-size: 1.8rem;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #FFFFFF, #b9c8ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .header p {
+      font-size: 0.9rem;
+      opacity: 0.8;
+      margin-top: 6px;
+    }
+
+    .container {
+      padding: 2rem 2rem 2rem 2rem;
+    }
+
+    .upload-zone {
+      background: #f8fafd;
+      border-radius: 2rem;
+      border: 2px dashed #cbd5e1;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 2rem;
+    }
+
+    .upload-zone:hover {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .upload-text {
+      font-weight: 500;
+      color: #1e293b;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-sub {
+      font-size: 0.8rem;
+      color: #5b6e8c;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .preview-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.8rem;
+      margin: 1.5rem 0 2rem 0;
+      justify-content: center;
+    }
+
+    .image-box {
+      flex: 1;
+      min-width: 240px;
+      background: #ffffffcc;
+      backdrop-filter: blur(4px);
+      background: #ffffff;
+      border-radius: 1.5rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      padding: 1rem;
+      text-align: center;
+      transition: 0.2s;
+      border: 1px solid #e2edff;
+    }
+
+    .image-box h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .canvas-wrapper {
+      background: #f1f5f9;
+      border-radius: 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 280px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      border-radius: 0.75rem;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .placeholder-text {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1rem 0 0.5rem;
+    }
+
+    button {
+      background: #0f172a;
+      border: none;
+      padding: 0.8rem 1.8rem;
+      border-radius: 3rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    button.primary {
+      background: #3b82f6;
+      box-shadow: 0 8px 18px -6px #3b82f680;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #2563eb;
+      transform: scale(0.97);
+    }
+
+    button.secondary {
+      background: #334155;
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: #1e293b;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-msg {
+      background: #eef2ff;
+      margin-top: 1.5rem;
+      padding: 0.9rem;
+      border-radius: 2rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #1e40af;
+      transition: 0.1s;
+    }
+
+    .error-msg {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .success-msg {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 1rem;
+      border-top: 1px solid #e9eef3;
+      color: #5c6f8c;
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 1.5rem;
+      }
+      .preview-panel {
+        flex-direction: column;
+      }
+      button {
+        padding: 0.6rem 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <h1>✨ Background Remover</h1>
+    <p>Developer - Durgesh | • AI instant background erase</p>
+  </div>
+  <div class="container">
+    <!-- Upload Area -->
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">🖼️⬆️</div>
+      <div class="upload-text">Click or drag & drop an image</div>
+      <div class="upload-sub">Supports JPG, PNG, WEBP (Max 10MB)</div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/jpg">
+    </div>
+
+    <!-- Preview Section -->
+    <div class="preview-panel">
+      <div class="image-box">
+        <h3>📸 Original Image</h3>
+        <div class="canvas-wrapper" id="originalWrapper">
+          <div class="placeholder-text">No image selected</div>
+        </div>
+      </div>
+      <div class="image-box">
+        <h3>✨ No Background</h3>
+        <div class="canvas-wrapper" id="resultWrapper">
+          <div class="placeholder-text">Result will appear here</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-bar">
+      <button id="removeBtn" class="primary" disabled>🧹 Remove Background</button>
+      <button id="downloadBtn" class="secondary" disabled>💾 Download Result</button>
+      <button id="resetBtn" class="secondary">🔄 Clear All</button>
+    </div>
+
+    <!-- Status Message -->
+    <div id="statusMsg" class="status-msg">📌 Upload an image, then click "Remove Background"</div>
+  </div>
+  <footer>
+    ⚡ API key integrated • Your image is sent securely to remove.bg for processing
+  </footer>
+</div>
+
+<script>
+  // --------------------------------------------------------------
+  // Remove.bg API KEY (provided by user)
+  const API_KEY = "RkWD4Fh9rwsX4tyfZHNs5NNv";
+  // API endpoint for background removal
+  const API_URL = "https://api.remove.bg/v1.0/removebg";
+  
+  // DOM elements
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const removeBtn = document.getElementById('removeBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusDiv = document.getElementById('statusMsg');
+  
+  // Wrappers for images
+  const originalWrapper = document.getElementById('originalWrapper');
+  const resultWrapper = document.getElementById('resultWrapper');
+  
+  // State variables
+  let originalImageFile = null;     // Store the uploaded file object
+  let originalImageURL = null;      // Blob URL for original preview
+  let resultBlob = null;            // Result image blob (PNG from API)
+  let resultImageURL = null;        // Blob URL for result preview
+  let isProcessing = false;          // To prevent double requests
+  
+  // Helper: show status message (style based on type)
+  function setStatus(message, isError = false, isSuccess = false) {
+    statusDiv.textContent = message;
+    statusDiv.classList.remove('error-msg', 'success-msg');
+    if (isError) statusDiv.classList.add('error-msg');
+    else if (isSuccess) statusDiv.classList.add('success-msg');
+    else statusDiv.classList.remove('error-msg', 'success-msg');
+  }
+  
+  // Helper: revoke object URLs to avoid memory leaks
+  function revokeURLs() {
+    if (originalImageURL) {
+      URL.revokeObjectURL(originalImageURL);
+      originalImageURL = null;
+    }
+    if (resultImageURL) {
+      URL.revokeObjectURL(resultImageURL);
+      resultImageURL = null;
+    }
+  }
+  
+  // Clear the entire UI and reset state
+  function resetEverything() {
+    // Cancel any ongoing process (just ignore callbacks)
+    isProcessing = false;
+    // revoke previous URLs
+    revokeURLs();
+    // reset state variables
+    originalImageFile = null;
+    resultBlob = null;
+    
+    // Reset original preview area
+    originalWrapper.innerHTML = '<div class="placeholder-text">No image selected</div>';
+    // Reset result preview area
+    resultWrapper.innerHTML = '<div class="placeholder-text">Result will appear here</div>';
+    
+    // Clear file input value so that same file can be re-uploaded if needed
+    fileInput.value = '';
+    
+    // Disable remove & download buttons until new upload
+    removeBtn.disabled = true;
+    downloadBtn.disabled = true;
+    setStatus("🔄 Cleared. Upload a new image to start.", false);
+  }
+  
+  // Display original image from file object
+  function displayOriginalImage(file) {
+    if (!file) return;
+    // revoke old original URL to prevent leaks
+    if (originalImageURL) URL.revokeObjectURL(originalImageURL);
+    
+    const url = URL.createObjectURL(file);
+    originalImageURL = url;
+    
+    const imgElement = document.createElement('img');
+    imgElement.src = url;
+    imgElement.alt = "Original uploaded";
+    imgElement.className = "preview-img";
+    
+    // Clear wrapper and append image
+    originalWrapper.innerHTML = '';
+    originalWrapper.appendChild(imgElement);
+  }
+  
+  // Display result blob (removed background) as image
+  function displayResultBlob(blob) {
+    if (!blob) return;
+    if (resultImageURL) URL.revokeObjectURL(resultImageURL);
+    const url = URL.createObjectURL(blob);
+    resultImageURL = url;
+    
+    const imgElement = document.createElement('img');
+    imgElement.src = url;
+    imgElement.alt = "Background removed";
+    imgElement.className = "preview-img";
+    
+    resultWrapper.innerHTML = '';
+    resultWrapper.appendChild(imgElement);
+    
+    // Enable download button because we have valid result
+    downloadBtn.disabled = false;
+  }
+  
+  // Core API call to remove.bg
+  async function removeBackground(file) {
+    if (!file) {
+      setStatus("⚠️ No image selected. Please upload first.", true);
+      return false;
+    }
+    
+    // Check file size (max 10 MB recommended by remove.bg free tier)
+    const MAX_SIZE_MB = 10;
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      setStatus(`❌ File too large (max ${MAX_SIZE_MB}MB). Please compress or choose smaller image.`, true);
+      return false;
+    }
+    
+    // Check image type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      setStatus(`❌ Unsupported file type: ${file.type}. Use JPEG, PNG or WEBP.`, true);
+      return false;
+    }
+    
+    setStatus("⏳ Removing background... please wait (may take a few seconds)", false);
+    isProcessing = true;
+    removeBtn.disabled = true;
+    downloadBtn.disabled = true;  // disable until new result arrives
+    
+    const formData = new FormData();
+    formData.append('image_file', file);
+    // optional size parameter: "auto" gives best, we can also add 'image_type' but keep default
+    // use 'auto' for transparent background (PNG)
+    
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'X-Api-Key': API_KEY,
+        },
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        let errorText = `API Error (${response.status})`;
+        try {
+          const errorJson = await response.json();
+          errorText = errorJson.errors ? errorJson.errors[0].title : errorJson.message || errorText;
+        } catch (e) {
+          errorText = response.statusText || errorText;
+        }
+        throw new Error(errorText);
+      }
+      
+      // Get result blob (image/png by default from remove.bg)
+      const resultBlobData = await response.blob();
+      if (!resultBlobData || resultBlobData.type.indexOf('image') === -1) {
+        throw new Error("Invalid response from remove.bg (not an image)");
+      }
+      
+      // Store result blob
+      resultBlob = resultBlobData;
+      // Display it
+      displayResultBlob(resultBlob);
+      setStatus("✅ Background removed successfully! You can download the transparent PNG.", false, true);
+      // Keep remove button disabled? Actually allow new removal only if needed; user can re-run if they want
+      // But since result already available, we keep remove button disabled to avoid duplicate calls unless new upload.
+      // However they might upload another image without reset, but they can click remove again on same file.
+      // Better: after success, enable remove button again? but using same file again would be waste, but user might want.
+      // We'll enable remove button again but mark that processing done. But if they click again, it will re-process and overwrite.
+      // That's fine, they might want a fresh download.
+      removeBtn.disabled = false;   // re-enable to allow re-processing same image if needed
+      return true;
+    } catch (error) {
+      console.error("Remove.bg error:", error);
+      setStatus(`❌ Failed: ${error.message || "Unknown API error. Check API key or internet."}`, true);
+      removeBtn.disabled = false;  // enable so user can retry
+      // result remains none, but disable download
+      downloadBtn.disabled = true;
+      return false;
+    } finally {
+      isProcessing = false;
+    }
+  }
+  
+  // Handle file selection (from input or drop zone)
+  function handleFileSelection(file) {
+    if (!file) return;
+    
+    // Reset previous results but keep newly uploaded file
+    if (resultImageURL) {
+      URL.revokeObjectURL(resultImageURL);
+      resultImageURL = null;
+    }
+    if (resultBlob) {
+      resultBlob = null;
+    }
+    // reset result area placeholder
+    resultWrapper.innerHTML = '<div class="placeholder-text">Result will appear here</div>';
+    downloadBtn.disabled = true;
+    
+    // set new original file
+    originalImageFile = file;
+    displayOriginalImage(file);
+    
+    // Enable remove button for processing
+    removeBtn.disabled = false;
+    setStatus(`✅ "${file.name}" uploaded. Click "Remove Background".`, false);
+  }
+  
+  // Upload via file input change
+  function onFileInputChange(e) {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      handleFileSelection(files[0]);
+    } else {
+      // if user cancels
+      if (!originalImageFile) {
+        resetEverything();
+      }
+    }
+  }
+  
+  // Drag & drop handlers
+  function setupDragDrop() {
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = '#3b82f6';
+      uploadZone.style.backgroundColor = '#eef2ff';
+    });
+    uploadZone.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = '#cbd5e1';
+      uploadZone.style.backgroundColor = '#f8fafd';
+    });
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = '#cbd5e1';
+      uploadZone.style.backgroundColor = '#f8fafd';
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files && files.length > 0) {
+        const file = files[0];
+        if (file.type.startsWith('image/')) {
+          handleFileSelection(file);
+          // sync file input for consistency
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          fileInput.files = dataTransfer.files;
+        } else {
+          setStatus("⚠️ Please drop an image file (JPEG, PNG, WEBP).", true);
+        }
+      }
+    });
+    uploadZone.addEventListener('click', () => {
+      fileInput.click();
+    });
+  }
+  
+  // Download result blob as PNG file
+  function downloadResult() {
+    if (!resultBlob) {
+      setStatus("⚠️ No processed image available. Remove background first.", true);
+      return;
+    }
+    // Create download link
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(resultBlob);
+    link.href = url;
+    // Set filename: original name (if exists) + _nobg.png
+    let baseName = "transparent_image";
+    if (originalImageFile && originalImageFile.name) {
+      const nameWithoutExt = originalImageFile.name.replace(/\.[^/.]+$/, "");
+      baseName = `${nameWithoutExt}_nobg`;
+    }
+    link.download = `${baseName}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setStatus(`📥 Download started: ${link.download}`, false, true);
+  }
+  
+  // Trigger remove background process with current original file
+  async function onRemoveBackground() {
+    if (!originalImageFile) {
+      setStatus("No image uploaded. Please select an image first.", true);
+      return;
+    }
+    if (isProcessing) {
+      setStatus("Processing already in progress, please wait...", false);
+      return;
+    }
+    // Disable remove button during API call (enable after finish inside fn)
+    removeBtn.disabled = true;
+    await removeBackground(originalImageFile);
+    // removeBackground will re-enable remove button on success/failure, but ensure final state
+    // however, after success, button is enabled already. For error: enabled.
+    // But we need to protect: in case of success, remove button is enabled.
+    if (!isProcessing) {
+      // already handled but extra safe
+    }
+  }
+  
+  // Initialize reset button
+  function initReset() {
+    resetBtn.addEventListener('click', () => {
+      resetEverything();
+    });
+  }
+  
+  // Additional: if user uploads new image while result present, we already reset result area and buttons in handleFileSelection
+  // But ensure consistent clear on new upload.
+  // Also check API key validity warning (just friendly)
+  function validateApiKeyPresence() {
+    if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE" || API_KEY.trim() === "") {
+      setStatus("⚠️ Invalid API key. Please provide a valid remove.bg API key.", true);
+      removeBtn.disabled = true;
+      return false;
+    } else if (API_KEY === "RkWD4Fh9rwsX4tyfZHNs5NNv") {
+      // it's the provided key; likely works (test on runtime)
+      console.log("API key loaded: (provided)");
+    }
+    return true;
+  }
+  
+  // Event bindings & initial setup
+  function bindEvents() {
+    fileInput.addEventListener('change', onFileInputChange);
+    removeBtn.addEventListener('click', onRemoveBackground);
+    downloadBtn.addEventListener('click', downloadResult);
+    setupDragDrop();
+    initReset();
+  }
+  
+  // Finally initialise app
+  function init() {
+    bindEvents();
+    validateApiKeyPresence();
+    // start with empty state
+    resetEverything();  // ensures clean UI, disable buttons
+    // override disabled status for remove after reset (no image -> disable)
+    removeBtn.disabled = true;
+    downloadBtn.disabled = true;
+    setStatus("✨ Upload an image (JPEG/PNG/WEBP) and click 'Remove Background'", false);
+  }
+  
+  init();
+</script>
+</body>
+</html>
